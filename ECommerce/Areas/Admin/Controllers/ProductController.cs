@@ -1,4 +1,5 @@
 ﻿using ECommerce.Data;
+using ECommerce.Repositories;
 using ECommerce.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,11 +12,19 @@ namespace ECommerce.Areas.Admin.Controllers
     [Area("Admin")]
     public class ProductController : Controller
     {
-        ApplicationDbContext _context = new ApplicationDbContext();
-        public IActionResult Index(FilterProductVM filter)
+        //ApplicationDbContext _context = new ApplicationDbContext();
+        Repository<Product> _productRepository = new Repository<Product>();
+        Repository<Brand> _brandRepository = new Repository<Brand>();
+        Repository<Category> _categoryRepository = new Repository<Category>();
+        ProductColorRepository _productColorRepository = new ProductColorRepository();
+        ProductSubImageRepository _productSubImagesRepository = new ProductSubImageRepository();
+        public async Task<IActionResult> Index(FilterProductVM filter)
         {
-            var products = _context.Products.AsQueryable();
-            products = products.Include(p => p.Category).Include(p => p.Brand);
+            //var products = _context.Products.AsQueryable();
+            //products = products.Include(p => p.Category).Include(p => p.Brand);
+            var products = await _productRepository.GetAsync(includes:[p => p.Category , p => p.Brand]);
+            
+
             // filter 
             if (filter.ProductName != null)
             {
@@ -53,9 +62,10 @@ namespace ECommerce.Areas.Admin.Controllers
 
             }
             //ViewData["Categories"] = _context.Categories.ToList();
-            ViewBag.Categories = _context.Categories.ToList();
+            //ViewBag.Categories = _context.Categories.ToList();
+            ViewBag.Categories = await _categoryRepository.GetAsync();
             //ViewBag.Brands = _context.Brands.ToList();
-            ViewData["Brands"] = _context.Brands.ToList();
+            ViewData["Brands"] = await _brandRepository.GetAsync();
             ViewBag.TotalPages = (int)Math.Ceiling(products.Count() / 8.0);
             ViewBag.CurrentPage = filter.Page;
 
@@ -64,18 +74,18 @@ namespace ECommerce.Areas.Admin.Controllers
             return View(products.AsEnumerable());
         }
         [HttpGet]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            var categories = _context.Categories.ToList();   
-            var brands = _context.Brands.ToList();   
+            var categories = await _categoryRepository.GetAsync(); ;   
+            var brands = await _brandRepository.GetAsync();   
             return View(new ProductVM()
             {
-                Categories = categories  ,
-                Brands = brands
+                Categories = categories.ToList(),
+                Brands = brands.ToList()
             });
         }
         [HttpPost]
-        public IActionResult Create(Product product , IFormFile ImgFile , List<IFormFile> SubImgFiles , List<string> Colors)
+        public async Task<IActionResult> Create(Product product , IFormFile ImgFile , List<IFormFile> SubImgFiles , List<string> Colors)
         {
             if(ImgFile != null && ImgFile.Length > 0 )
             {
@@ -88,10 +98,13 @@ namespace ECommerce.Areas.Admin.Controllers
                 }
                 product.MainImg = fileName; 
             }
-            var savedProduct = _context.Products.Add(product);
-            _context.SaveChanges();
+            //var savedProduct = _context.Products.Add(product);
+            //_context.SaveChanges();
 
-            if(SubImgFiles is not null && SubImgFiles.Count>0)
+            var savedProduct = await _productRepository.AddAsync(product);
+            await _productRepository.CommitAsync();
+
+            if (SubImgFiles is not null && SubImgFiles.Count>0)
             {
                 foreach(var image in SubImgFiles)
                 {
@@ -105,7 +118,8 @@ namespace ECommerce.Areas.Admin.Controllers
                             image.CopyTo(stream);
                         }
                         //product.MainImg = fileName;
-                        _context.ProductSubImages.Add(new ProductSubImage()
+                        //_context.ProductSubImages.Add(new ProductSubImage()
+                        await _productSubImagesRepository.AddAsync(new ProductSubImage
                         {
                             ProductId = savedProduct.Entity.Id, 
                             Img = fileName 
@@ -117,7 +131,8 @@ namespace ECommerce.Areas.Admin.Controllers
             {
                 foreach ( var color in Colors)
                 {
-                    _context.ProductColors.Add(new ProductColor()
+                    //_context.ProductColors.Add(new ProductColor()
+                    await _productColorRepository.AddAsync(new ProductColor()
                     {
                         ProductId = savedProduct.Entity.Id,
                         Color = color
@@ -125,32 +140,35 @@ namespace ECommerce.Areas.Admin.Controllers
                 }
             }
 
-            _context.SaveChanges(); 
-
+            //_context.SaveChanges(); 
+            await _productRepository.CommitAsync();
             return RedirectToAction(nameof(Index));
         }
         [HttpGet]
-        public IActionResult Update(int id )
+        public async Task<IActionResult> Update(int id )
         {
-            var product = _context.Products.FirstOrDefault(c=>c.Id == id); 
-            if(product == null)
+            //var product = _context.Products.FirstOrDefault(c=>c.Id == id); 
+            var product = await _productRepository.GetOneAsync(c => c.Id == id);
+            if (product == null)
             {
                 return RedirectToAction("NotFoundPage" , "Home"); 
             }
             return View(new ProductVM()
             {
                 Product = product,
-                Categories = _context.Categories.ToList(),
-                Brands = _context.Brands.ToList(),
-                ProductSubImages = _context.ProductSubImages.Where(ps=>ps.ProductId == id).ToList(),
-                ProductColors = _context.ProductColors.Where(pc => pc.ProductId == id).ToList()
+
+                //Categories = _context.Categories.ToList(),
+                Categories = (await _categoryRepository.GetAsync()).ToList(),
+                Brands = (await _brandRepository.GetAsync()).ToList(),
+                ProductSubImages = (await _productSubImagesRepository.GetAsync(ps=>ps.ProductId == id)).ToList(),
+                ProductColors = (await _productColorRepository.GetAsync(ps => ps.ProductId == id)).ToList()
             }); 
         }
         [HttpPost]
-        public IActionResult Update(Product product ,  IFormFile ImgFile ,  List<IFormFile> SubImgFiles, List<string> Colors)
+        public async Task<IActionResult> Update(Product product ,  IFormFile ImgFile ,  List<IFormFile> SubImgFiles, List<string> Colors)
         {
-            var ProductInDb = _context.Products.AsNoTracking().FirstOrDefault(b => b.Id == product.Id);
-  
+            //var ProductInDb = _context.Products.AsNoTracking().FirstOrDefault(b => b.Id == product.Id);
+            var ProductInDb = await _productRepository.GetOneAsync(b => b.Id == product.Id , tracked: false);
 
             if (ImgFile != null && ImgFile.Length > 0)
             {
@@ -174,18 +192,23 @@ namespace ECommerce.Areas.Admin.Controllers
             {
                 product.MainImg = ProductInDb.MainImg; 
             }
-            _context.Products.Update(product);
-            _context.SaveChanges();
+            //_context.Products.Update(product);
+            //_context.SaveChanges();
+            _productRepository.UpdateAsync(product);
+            await _productRepository.CommitAsync();
 
             // Sub images
 
             if (SubImgFiles is not null && SubImgFiles.Count > 0)
             {
-                var oldImages = _context.ProductSubImages.Where(ps=>ps.ProductId == ProductInDb.Id);
+                //var oldImages = _context.ProductSubImages.Where(ps=>ps.ProductId == ProductInDb.Id);
+                var oldImages = await _productSubImagesRepository.GetAsync(ps => ps.ProductId == ProductInDb.Id);
                 // Remove from DB 
-                _context.ProductSubImages.RemoveRange(oldImages);
+                _productSubImagesRepository.RemoveRange(oldImages);
+                //_productSubImagesRepository.DeleteAsync()
                 // Remove from wwwroot
-                foreach (var item in oldImages) {
+                foreach (var item in oldImages)
+                {
                     var oldPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot\\images\\productSubImages", item.Img);
 
                     if (System.IO.File.Exists(oldPath))
@@ -207,7 +230,8 @@ namespace ECommerce.Areas.Admin.Controllers
                             image.CopyTo(stream);
                         }
                         // insert in DB
-                        _context.ProductSubImages.Add(new ProductSubImage()
+                        //_context.ProductSubImages.Add(new ProductSubImage()
+                        await _productSubImagesRepository.AddAsync(new ProductSubImage
                         {
                             ProductId = ProductInDb.Id,
                             Img = fileName
@@ -217,23 +241,29 @@ namespace ECommerce.Areas.Admin.Controllers
             }
             if (Colors is not null && Colors.Count > 0)
             {
-                var oldColors = _context.ProductColors.Where(pc=>pc.ProductId == ProductInDb.Id);
-                _context.ProductColors.RemoveRange(oldColors); 
+                //var oldColors = _context.ProductColors.Where(pc=>pc.ProductId == ProductInDb.Id);
+                var oldColors = await _productColorRepository.GetAsync(pc => pc.ProductId == ProductInDb.Id);
+                //_context.ProductColors.RemoveRange(oldColors); 
+                 //_productColorRepository.DeleteAsync();
                 foreach (var color in Colors)
                 {
-                    _context.ProductColors.Add(new ProductColor()
+                    //_context.ProductColors.Add(new ProductColor()
+                    await _productColorRepository.AddAsync(new ProductColor
                     {
                         ProductId = ProductInDb.Id,
                         Color = color
                     });
                 }
             }
-            _context.SaveChanges(); 
+            //_context.SaveChanges(); 
+            await _productRepository.CommitAsync();
             return RedirectToAction(nameof(Index));
         }
-        public IActionResult Delete(int id)
+
+        public async Task<IActionResult> Delete(int id)
         {
-            var product = _context.Products.FirstOrDefault(c => c.Id == id);
+            //var product = _context.Products.FirstOrDefault(c => c.Id == id);
+            var product = await _productRepository.GetOneAsync(c => c.Id == id);
             if (product == null)
             {
                 return RedirectToAction("NotFoundPage", "Home");
@@ -245,7 +275,8 @@ namespace ECommerce.Areas.Admin.Controllers
                 System.IO.File.Delete(oldPath);
             }
 
-            var oldImages = _context.ProductSubImages.Where(ps => ps.ProductId == id);
+            //var oldImages = _context.ProductSubImages.Where(ps => ps.ProductId == id);
+            var oldImages = await _productSubImagesRepository.GetAsync(ps => ps.ProductId == id);
             // Remove from wwwroot
             foreach (var item in oldImages)
             {
@@ -257,8 +288,10 @@ namespace ECommerce.Areas.Admin.Controllers
                 }
             }
 
-            _context.Products.Remove(product);
-            _context.SaveChanges();
+            //_context.Products.Remove(product);
+            //_context.SaveChanges();
+            _productRepository.DeleteAsync(product);
+            await _productRepository.CommitAsync();
             return RedirectToAction(nameof(Index)); 
         }
     }
