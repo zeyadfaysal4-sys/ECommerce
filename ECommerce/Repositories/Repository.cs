@@ -5,13 +5,13 @@ using System.Linq.Expressions;
 
 namespace ECommerce.Repositories
 {
-    public class Repository<T> where T : class
+    public class Repository<T>  : IRepository<T> where T : class
     {
         protected ApplicationDbContext _context ;
         protected DbSet<T> _dbSet;
-        public Repository()
+        public Repository(ApplicationDbContext context)
         {
-            _context = new ApplicationDbContext();
+            _context = context;
             _dbSet = _context.Set<T>();
         }
 

@@ -10,7 +10,13 @@ namespace ECommerce.Areas.Admin.Controllers
     public class CategoryController : Controller
     {
         //ApplicationDbContext _context = new ApplicationDbContext();
-        Repository<Category> _CategoryRepository = new Repository<Category>();
+        IRepository<Category> _CategoryRepository;//= new Repository<Category>();
+
+        public CategoryController(IRepository<Category> categoryRepository)
+        {
+            _CategoryRepository = categoryRepository;
+        }
+
         public async Task<IActionResult> Index()
         {
             //var categories = _context.Categories.AsQueryable(); 

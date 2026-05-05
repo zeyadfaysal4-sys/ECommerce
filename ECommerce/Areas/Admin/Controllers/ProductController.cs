@@ -13,11 +13,21 @@ namespace ECommerce.Areas.Admin.Controllers
     public class ProductController : Controller
     {
         //ApplicationDbContext _context = new ApplicationDbContext();
-        Repository<Product> _productRepository = new Repository<Product>();
-        Repository<Brand> _brandRepository = new Repository<Brand>();
-        Repository<Category> _categoryRepository = new Repository<Category>();
-        ProductColorRepository _productColorRepository = new ProductColorRepository();
-        ProductSubImageRepository _productSubImagesRepository = new ProductSubImageRepository();
+        IRepository<Product> _productRepository;//= new Repository<Product>();
+        IRepository<Brand> _brandRepository;//= new Repository<Brand>();
+        IRepository<Category> _categoryRepository;//= new Repository<Category>();
+        IProductColorRepository _productColorRepository; // = new ProductColorRepository();
+        IProductSubImageRepository _productSubImagesRepository;//= new ProductSubImageRepository();
+
+        public ProductController(IRepository<Product> productRepository, IRepository<Brand> brandRepository, IRepository<Category> categoryRepository, IProductColorRepository productColorRepository, IProductSubImageRepository productSubImagesRepository)
+        {
+            _productRepository = productRepository;
+            _brandRepository = brandRepository;
+            _categoryRepository = categoryRepository;
+            _productColorRepository = productColorRepository;
+            _productSubImagesRepository = productSubImagesRepository;
+        }
+
         public async Task<IActionResult> Index(FilterProductVM filter)
         {
             //var products = _context.Products.AsQueryable();
