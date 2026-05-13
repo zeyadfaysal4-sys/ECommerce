@@ -1,5 +1,6 @@
 using ECommerce.Data;
 using ECommerce.Models;
+using ECommerce.Repositories;
 using ECommerce.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +12,12 @@ namespace ECommerce527.Areas.Customer.Controllers
     public class HomeController : Controller
     {
         ApplicationDbContext _context;//= new ApplicationDbContext(); 
+        private readonly IRepository<Product> _productRepository;
 
-        public HomeController(ApplicationDbContext context)
+        public HomeController(ApplicationDbContext context, IRepository<Product> productRepository)
         {
             _context = context;
+            _productRepository = productRepository;
         }
 
         public IActionResult Index(FilterProductVM filter)
@@ -24,7 +27,7 @@ namespace ECommerce527.Areas.Customer.Controllers
             // filter 
             if (filter.ProductName != null)
             {
-                products = products.Where(p => p.Name.Contains(filter.ProductName)); 
+                products = products.Where(p => p.Name.Contains(filter.ProductName));
                 ViewBag.ProductName = filter.ProductName;
             }
             if (filter.MinPrice > 0)
@@ -61,10 +64,10 @@ namespace ECommerce527.Areas.Customer.Controllers
             ViewBag.Categories = _context.Categories.ToList();
             //ViewBag.Brands = _context.Brands.ToList();
             ViewData["Brands"] = _context.Brands.ToList();
-            ViewBag.TotalPages = (int)Math.Ceiling(products.Count() / 8.0); 
+            ViewBag.TotalPages = (int)Math.Ceiling(products.Count() / 8.0);
             ViewBag.CurrentPage = filter.Page;
 
-            products = products.Skip((filter.Page - 1 )*8).Take(8);
+            products = products.Skip((filter.Page - 1) * 8).Take(8);
 
 
 
@@ -72,35 +75,51 @@ namespace ECommerce527.Areas.Customer.Controllers
             return View(products.ToList());
         }
 
+        public async Task<IActionResult> ProductDetails(int id)
+        {
+            var product = await _productRepository.GetOneAsync(p => p.Id == id, includes: [p => p.Category]);
+                ;
+            if (product is null)
+            {
+                return NotFound();
+            }
+            var relatedproduct = await _productRepository.GetAsync(p => p.CategoryId == product.CategoryId && p.Id != product.Id, includes: [p => p.Category]);
+            relatedproduct = relatedproduct.Skip(0).Take(4);
+            return View(new RelatedWithproductVM()
+            {
+                Product = product,
+                RelatedProducts = relatedproduct
+            });
+        }
         public IActionResult Privacy()
         {
             return View();
         }
         public ViewResult Welcome()
         {
-            return View(); 
+            return View();
         }
-        public ViewResult PersonalInfo(decimal salary  , string name)
+        public ViewResult PersonalInfo(decimal salary, string name)
         {
             var personsInDB = new List<Person>()
             {
-                new Person(){ Id=1 , Name="Bahaa" , Address = "Cairo" , Salary = 10000} , 
-                new Person(){ Id=2 , Name="Omar" , Address = "Giza" , Salary = 20000} , 
-                new Person(){ Id=3 , Name="Mona" , Address = "Alex" , Salary = 30000} , 
+                new Person(){ Id=1 , Name="Bahaa" , Address = "Cairo" , Salary = 10000} ,
+                new Person(){ Id=2 , Name="Omar" , Address = "Giza" , Salary = 20000} ,
+                new Person(){ Id=3 , Name="Mona" , Address = "Alex" , Salary = 30000} ,
             };
             // filter 
-            var persons = personsInDB.Where(p => p.Salary >= salary); 
-            if (name != null )
+            var persons = personsInDB.Where(p => p.Salary >= salary);
+            if (name != null)
             {
-                persons = personsInDB.Where(p => p.Name.Contains(name)); 
+                persons = personsInDB.Where(p => p.Name.Contains(name));
             }
 
             var count = persons.Count();
             return View(new PersonVM()
             {
-                Persons = persons.ToList() ,
+                Persons = persons.ToList(),
                 Count = count
-            }); 
+            });
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

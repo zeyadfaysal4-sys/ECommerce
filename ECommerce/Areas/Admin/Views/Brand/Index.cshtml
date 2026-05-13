@@ -1,4 +1,5 @@
-﻿@model IEnumerable<Brand>
+﻿@using ECommerce.Utiltes
+@model IEnumerable<Brand>
 <div class="container">
     <div class="row mb-3 align-items-center my-3">
         <div class="col-md-6">
@@ -46,6 +47,9 @@
                                     </span>
                                 }
                             </td>
+							@if (User.IsInRole(CD.SUPER_ADMIN_ROLE) || User.IsInRole(CD.ADMIN_ROLE))
+                            {
+                                
                             <td>
                                 <a href="/Admin/Brand/Update/@item.Id"  type="button" class="btn btn-warning">Update</a>
                                 <a href="/Admin/Brand/Delete/@item.Id"
@@ -53,6 +57,14 @@
                                     Delete
                                 </a>
                             </td>
+                           
+                            }
+                            else
+                            {
+                                <td>
+                                    No Action!!
+                                </td>
+                            }
 
                         </tr>
                     }

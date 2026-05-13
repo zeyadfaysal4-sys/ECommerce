@@ -1,5 +1,7 @@
 ﻿using ECommerce.Data;
 using ECommerce.Repositories;
+using ECommerce.Utiltes;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
@@ -7,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
 namespace ECommerce.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}, {CD.EMPLOYEE_ROLE}")]
     public class CategoryController : Controller
     {
         //ApplicationDbContext _context = new ApplicationDbContext();
@@ -45,6 +48,7 @@ namespace ECommerce.Areas.Admin.Controllers
             TempData["Success-Notification"] = "category Created Successfully "; 
             return RedirectToAction(nameof(Index));
         }
+        [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
         public async Task<IActionResult> Update(int id )
         {
             //var category = _context.Categories.FirstOrDefault(c=>c.Id == id); 
@@ -56,6 +60,7 @@ namespace ECommerce.Areas.Admin.Controllers
             return View(category);
         }
         [HttpPost]
+        [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
         public async Task<IActionResult> Update(Category category)
         {
             //_context.Categories.Update(category);
@@ -64,6 +69,7 @@ namespace ECommerce.Areas.Admin.Controllers
             await _CategoryRepository.CommitAsync();
             return RedirectToAction(nameof(Index));
         }
+        [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
         public async Task<IActionResult> Delete(int id)
         {
             //var category = _context.Categories.FirstOrDefault(c => c.Id == id);
