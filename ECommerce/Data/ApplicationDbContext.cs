@@ -13,12 +13,15 @@ namespace ECommerce.Data
         public DbSet<ProductSubImage> ProductSubImages { get; set; }
         public DbSet<ProductColor> ProductColors { get; set; }
         public DbSet<ApplicationUserOTP> ApplicationUserOTPs { get; set; }
+        public DbSet<Promotion> Promotions { get; set; }
+
+        public DbSet<Cart> Carts { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
 
         }
-        public DbSet<ECommerce.ViewModels.ValidateOTPVM> ValidateOTPVM { get; set; } = default!;
-        public DbSet<ECommerce.ViewModels.NewPasswordPVM> NewPasswordPVM { get; set; } = default!;
+    
 
 
         //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

@@ -1,4 +1,5 @@
 ﻿using ECommerce.Repositories;
+using ECommerce.Utiltes;
 using ECommerce.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -62,6 +63,7 @@ namespace ECommerce.Areas.Identity.Controllers
             var link = Url.Action(nameof(ConfirmEmail), "Account", new {area = "Identity", userId = user.Id , token } , Request.Scheme);
             await _emailSender.SendEmailAsync(registerVM.Email, "Ecommerc Confirm Email " 
                 , $"<h1>Click <a href={link}> here </a> To Confirm Your Email</h1>");
+            await _userManager.AddToRoleAsync(user,CD.CUSTOMER_ROLE);
             return RedirectToAction(nameof(Login));
         }
         public async Task<IActionResult> ConfirmEmail(string userId, string token)
@@ -238,6 +240,18 @@ namespace ECommerce.Areas.Identity.Controllers
                 }
                 return View(newPasswordPVM);
             }
+            return RedirectToAction(nameof(Login));
+        }
+
+        public IActionResult AccessDenied(string userid)
+        {
+         
+            return View();
+        }
+
+        public async Task<IActionResult> Logout()
+        {
+            await _signInManager.SignOutAsync();
             return RedirectToAction(nameof(Login));
         }
     }

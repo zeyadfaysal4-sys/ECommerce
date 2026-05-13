@@ -1,0 +1,129 @@
+﻿@using ECommerce.Utiltes
+@model IEnumerable<ApplicationUser>
+<div class="container">
+	<div class="row mb-3 align-items-center my-3">
+		<div class="col-md-6">
+			<h2 class="display-6">All Users</h2>
+		</div>
+		<div class="col-md-6 text-md-end text-start mt-2 mt-md-0">
+			<a href="/Admin/Category/Create" class="btn btn-success">Create</a>
+		</div>
+	</div>
+	<div>
+		@* @Context.Request.Cookies["Success-Notification"]  *@
+       
+	</div>
+	<div class="row">
+		<div class="col-12">
+
+			<table class="table table-hover">
+				<thead>
+					<tr>
+						<th scope="col">#</th>
+						<th scope="col">Name</th>
+						<th scope="col">UserName</th>
+						<th scope="col">Email</th>
+						<th scope="col">EmailConfirmed</th>
+						<th scope="col">Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					@foreach (var item in Model)
+					{
+						<tr>
+							<th scope="row"> @item.Id</th>
+							<td>@item.Name</td>
+							<td>@item.UserName</td>
+							<td>@item.Email</td>
+
+
+							<td>
+								@if (item.EmailConfirmed)
+								{
+									<span class="badge text-bg-success">
+										Confirmed
+									</span>
+								}
+								else
+								{
+									<span class="badge text-bg-danger">
+										Not Confirmed
+									</span>
+								}
+							</td>
+							@if (User.IsInRole(CD.SUPER_ADMIN_ROLE) || User.IsInRole(CD.ADMIN_ROLE))
+							{
+								<td>
+									@if (item.LockoutEnd is null || DateTime.UtcNow > item.LockoutEnd)
+									{
+										
+										<a href="/Admin/User/LockUnLock/@item.Id" type="button" class="btn btn-danger">Lock</a>
+									}
+									else
+									{
+										<a href="/Admin/User/LockUnLock/@item.Id" type="button" class="btn btn-success">UnLock</a>
+									}
+
+								</td>
+							}
+							else
+							{
+								<td>
+
+									No Action!!
+								</td>
+							}
+
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>
+
+
+<script>
+	document.addEventListener("DOMContentLoaded", function () {
+
+		const deleteButtons = document.querySelectorAll(".btn-delete");
+
+		deleteButtons.forEach(btn => {
+			btn.addEventListener("click", function (e) {
+				e.preventDefault(); // يمنع الانتقال
+
+				const url = this.getAttribute("href");
+
+				Swal.fire({
+					title: 'Are you sure?',
+					text: "You won't be able to revert this!",
+					icon: 'warning',
+					showCancelButton: true,
+					confirmButtonColor: '#d33',
+					cancelButtonColor: '#3085d6',
+					confirmButtonText: 'Yes, delete it!'
+				}).then((result) => {
+					if (result.isConfirmed) {
+						window.location.href = url;
+					}
+				});
+			});
+		});
+
+	});
+</script>
+
+@section Scripts {
+	@if (@TempData["Success-Notification"] is not null)
+	{
+		<script>
+			toastr.success('@TempData["Success-Notification"]')
+		</script>
+	}
+    @if (@TempData["Error-Notification"] is not null)
+    {
+        <script>
+            toastr.error('@TempData["Error-Notification"]')
+        </script>
+    }
+}
