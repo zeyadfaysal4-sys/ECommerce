@@ -271,6 +271,35 @@ namespace ECommerce.Migrations
                     b.ToTable("ProductSubImages");
                 });
 
+            modelBuilder.Entity("ECommerce.ViewModels.NewPasswordPVM", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ConfirmPassword")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("NewPasswordPVM");
+                });
+
             modelBuilder.Entity("ECommerce.Models.Promotion", b =>
                 {
                     b.Property<int>("Id")

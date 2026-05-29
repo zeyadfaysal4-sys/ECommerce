@@ -112,7 +112,7 @@ namespace ECommerce.Areas.Customer.Controllers
             if (product.Quantity > cartInDb.Count)
             {
                 cartInDb.Count++;
-                await _cartRepository.CommitAsync();
+            await _cartRepository.CommitAsync();
             }
             return RedirectToAction(nameof(Index));
         }
