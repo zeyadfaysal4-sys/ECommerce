@@ -69,16 +69,13 @@ namespace ECommerce527.Areas.Customer.Controllers
 
             products = products.Skip((filter.Page - 1) * 8).Take(8);
 
-
-
-
             return View(products.ToList());
         }
 
         public async Task<IActionResult> ProductDetails(int id)
         {
             var product = await _productRepository.GetOneAsync(p => p.Id == id, includes: [p => p.Category]);
-                ;
+                
             if (product is null)
             {
                 return NotFound();

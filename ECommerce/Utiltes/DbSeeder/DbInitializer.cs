@@ -36,7 +36,7 @@ namespace ECommerce.Utiltes.DbSeeder
                     await _roleManager.CreateAsync(new IdentityRole(CD.CUSTOMER_ROLE));
 
                      await _userManager.CreateAsync(new ApplicationUser()
-                    {
+                     {
                         Name = "SuperAdmin",
                         UserName = "SuperAdmin",
                         Email = "Superadmin12@gmail.com",
@@ -46,17 +46,12 @@ namespace ECommerce.Utiltes.DbSeeder
 
                     var user= await _userManager.FindByNameAsync("Superadmin");
                     await _userManager.AddToRoleAsync(user, CD.SUPER_ADMIN_ROLE);
-
-
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex.Message);
             }
-
-
-
         }
     }
 }

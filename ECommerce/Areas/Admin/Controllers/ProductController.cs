@@ -90,7 +90,7 @@ namespace ECommerce.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            var categories = await _categoryRepository.GetAsync(); ;   
+            var categories = await _categoryRepository.GetAsync(); 
             var brands = await _brandRepository.GetAsync();   
             return View(new ProductVM()
             {
@@ -156,6 +156,8 @@ namespace ECommerce.Areas.Admin.Controllers
 
             //_context.SaveChanges(); 
             await _productRepository.CommitAsync();
+
+            TempData["SuccessMessage"] = "Product Created Successfully";
             return RedirectToAction(nameof(Index));
         }
         [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
@@ -214,6 +216,8 @@ namespace ECommerce.Areas.Admin.Controllers
             //_context.SaveChanges();
             _productRepository.UpdateAsync(product);
             await _productRepository.CommitAsync();
+
+            
 
             // Sub images
 
@@ -275,6 +279,8 @@ namespace ECommerce.Areas.Admin.Controllers
             }
             //_context.SaveChanges(); 
             await _productRepository.CommitAsync();
+            TempData["SuccessMessage"] = "Product Updated Successfully";
+
             return RedirectToAction(nameof(Index));
         }
         [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
@@ -311,6 +317,9 @@ namespace ECommerce.Areas.Admin.Controllers
             //_context.SaveChanges();
             _productRepository.DeleteAsync(product);
             await _productRepository.CommitAsync();
+
+            TempData["SuccessMessage"] = "Product Deleted Successfully";
+
             return RedirectToAction(nameof(Index)); 
         }
     }

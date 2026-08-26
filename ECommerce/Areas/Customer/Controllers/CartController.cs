@@ -14,7 +14,6 @@ namespace ECommerce.Areas.Customer.Controllers
         private readonly IRepository<Models.Product> _ProductRepository;
         private readonly IRepository<Promotion> _promotionRepository;
 
-
         public CartController(IRepository<Cart> cartRepository, UserManager<ApplicationUser> userManager, IRepository<Models.Product> productRepository, IRepository<Promotion> promotionRepository)
         {
             _cartRepository = cartRepository;
@@ -112,7 +111,7 @@ namespace ECommerce.Areas.Customer.Controllers
             if (product.Quantity > cartInDb.Count)
             {
                 cartInDb.Count++;
-            await _cartRepository.CommitAsync();
+                await _cartRepository.CommitAsync();
             }
             return RedirectToAction(nameof(Index));
         }
@@ -153,44 +152,91 @@ namespace ECommerce.Areas.Customer.Controllers
             await _cartRepository.CommitAsync();
             return RedirectToAction(nameof(Index));
         }
-        public async Task<IActionResult> Pay(int productId)
+        public async Task<IActionResult> Pay()
         {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user is null)
+                return NotFound();
+
+            var carts = await _cartRepository.GetAsync(
+                c => c.ApplicationUserId == user.Id,
+                includes: [c => c.Product]
+            );
+
+            if (carts == null || !carts.Any())
+                return NotFound();
 
             var options = new SessionCreateOptions
             {
                 PaymentMethodTypes = new List<string> { "card" },
                 LineItems = new List<SessionLineItemOptions>(),
                 Mode = "payment",
-                SuccessUrl = $"{Request.Scheme}://{Request.Host}/checkout/success",
-                CancelUrl = $"{Request.Scheme}://{Request.Host}/checkout/cancel",
-            };
 
-            var user = await _userManager.GetUserAsync(User);
-            if (user is null) { return NotFound(); }
-            var carts = await _cartRepository.GetAsync(c => c.ApplicationUserId == user.Id, includes: [p=>p.Product]);
-            if (carts is null) { return NotFound(); }
+                SuccessUrl = $"{Request.Scheme}://{Request.Host}/Customer/Cart/Success?session_id={{CHECKOUT_SESSION_ID}}",
+
+                CancelUrl = $"{Request.Scheme}://{Request.Host}/Customer/Cart/Index"
+            };
 
             foreach (var cart in carts)
             {
-                var sessionLineItemOptions = new SessionLineItemOptions()
+                var item = new SessionLineItemOptions
                 {
                     PriceData = new SessionLineItemPriceDataOptions
                     {
                         Currency = "egp",
+
                         ProductData = new SessionLineItemPriceDataProductDataOptions
                         {
                             Name = cart.Product.Name,
-                            Description = cart.Product.Description,
+                            Description = cart.Product.Description
                         },
-                        UnitAmount = (long) cart.Price * 100,
+
+                        UnitAmount = (long)(cart.Price * 100)
                     },
-                    Quantity = cart.Count,
+
+                    Quantity = cart.Count
                 };
-                options.LineItems.Add(sessionLineItemOptions);
+
+                options.LineItems.Add(item);
             }
+
             var service = new SessionService();
-            var session = service.Create(options);
+
+            var session = await service.CreateAsync(options);
+
             return Redirect(session.Url);
+        }
+
+        public async Task<IActionResult> Success(string session_id)
+        {
+            try
+            {
+                var service = new SessionService();
+                var session = await service.GetAsync(session_id);
+
+                if (session.PaymentStatus != "paid")
+                    return Content("Payment not paid");
+
+                var user = await _userManager.GetUserAsync(User);
+
+                if (user == null)
+                    return Content("User is null");
+
+                var carts = await _cartRepository.GetAsync(
+                    c => c.ApplicationUserId == user.Id,
+                    includes: [c => c.Product]);
+
+                await _cartRepository.CommitAsync();
+
+                TempData["Success-Notification"] = "Payment completed successfully";
+
+                return RedirectToAction("Index", "Home", new { area = "Customer" });
+            }
+            catch (Exception ex)
+            {
+                return Content(ex.ToString());
+            }
         }
     }
 }

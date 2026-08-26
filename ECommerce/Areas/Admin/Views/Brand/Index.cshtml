@@ -75,6 +75,17 @@
 </div>
 
 
+</script>
+
+@section Scripts {
+	@if (@TempData["Success-Notification"] is not null)
+	{
+		<script>
+			toastr.success('@TempData["Success-Notification"]')
+		</script>
+	}
+    
+}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
 

@@ -67,6 +67,8 @@ namespace ECommerce.Areas.Admin.Controllers
             //_context.SaveChanges();
             _CategoryRepository.UpdateAsync(category);
             await _CategoryRepository.CommitAsync();
+
+            TempData["Success-Notification"] = "category Updated Successfully ";
             return RedirectToAction(nameof(Index));
         }
         [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
@@ -82,6 +84,8 @@ namespace ECommerce.Areas.Admin.Controllers
             //_context.SaveChanges();
             _CategoryRepository.DeleteAsync(category);
             await _CategoryRepository.CommitAsync();
+
+            TempData["Success-Notification"] = "category Deleted Successfully ";
 
             return RedirectToAction(nameof(Index)); 
         }

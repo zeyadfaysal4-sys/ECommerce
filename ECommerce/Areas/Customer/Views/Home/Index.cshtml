@@ -139,27 +139,41 @@
     <nav aria-label="Page navigation example">
         <div class="d-flex justify-content-center align-items-center">
             <ul class="pagination">
+
                 <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
-                    <a class="page-link" href="/Home/Index?Page=@(ViewBag.CurrentPage - 1)">
+                    <a class="page-link"
+                       asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-page="@(ViewBag.CurrentPage - 1)">
                         Previous
                     </a>
                 </li>
+
                 @for (int i = 1; i <= ViewBag.TotalPages; i++)
                 {
-                    <li class="page-item @(ViewBag.CurrentPage == i ? "active" : "")"> 
-                        <a class="page-link" href="/Home/Index?Page=@i">
+                    <li class="page-item @(ViewBag.CurrentPage == i ? "active" : "")">
+                        <a class="page-link"
+                           asp-area="Customer"
+                           asp-controller="Home"
+                           asp-action="Index"
+                           asp-route-page="@i">
                             @i
                         </a>
                     </li>
                 }
-                <li class="page-item  @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
-                    <a class="page-link" href="/Home/Index?Page=@(ViewBag.CurrentPage + 1)">
+
+                <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                    <a class="page-link"
+                       asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-page="@(ViewBag.CurrentPage + 1)">
                         Next
                     </a>
                 </li>
+
             </ul>
         </div>
-
     </nav>
-
 </section>

@@ -34,44 +34,46 @@ namespace ECommerce527.Areas.Admin.Controllers
             return View();
         }
         [HttpPost]
-        public async Task<IActionResult> Create(Brand brand , IFormFile ImgFile)
+        public async Task<IActionResult> Create(Brand brand, IFormFile ImgFile)
         {
-            if(ImgFile != null && ImgFile.Length > 0 )
+            if (ImgFile != null && ImgFile.Length > 0)
             {
                 //var fileName = Guid.NewGuid().ToString()  + Path.GetExtension(ImgFile.FileName) ; 
-                var fileName = Guid.NewGuid().ToString()  + "-" +ImgFile.FileName ; 
-                var filePath = Path.Combine(Directory.GetCurrentDirectory() , "wwwroot\\images" , fileName);
+                var fileName = Guid.NewGuid().ToString() + "-" + ImgFile.FileName;
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot\\images", fileName);
                 using (var stream = System.IO.File.Create(filePath))
                 {
                     ImgFile.CopyTo(stream);
                 }
-                brand.Img = fileName; 
+                brand.Img = fileName;
             }
             //_context.Brands.Add(brand);
             //_context.SaveChanges();
             await _brandRepository.AddAsync(brand);
             await _brandRepository.CommitAsync();
+
+            TempData["Success-Notification"] = "Brand created successfully";
             return RedirectToAction(nameof(Index));
         }
         [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
 
-        public async Task<IActionResult> Update(int id )
+        public async Task<IActionResult> Update(int id)
         {
             //var brand = _context.Brands.FirstOrDefault(c=>c.Id == id); 
             var brand = await _brandRepository.GetOneAsync(c => c.Id == id);
             if (brand == null)
             {
-                return RedirectToAction("NotFoundPage" , "Home"); 
+                return RedirectToAction("NotFoundPage", "Home");
             }
             return View(brand);
         }
         [HttpPost]
         [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
 
-        public async Task<IActionResult> Update(Brand brand ,  IFormFile ImgFile)
+        public async Task<IActionResult> Update(Brand brand, IFormFile ImgFile)
         {
             //var BrandInDb = _context.Brands.AsNoTracking().FirstOrDefault(b => b.Id == brand.Id);
-            var BrandInDb = await _brandRepository.GetOneAsync(b => b.Id == brand.Id , tracked : false);
+            var BrandInDb = await _brandRepository.GetOneAsync(b => b.Id == brand.Id, tracked: false);
 
             if (ImgFile != null && ImgFile.Length > 0)
             {
@@ -88,17 +90,20 @@ namespace ECommerce527.Areas.Admin.Controllers
 
                 if (System.IO.File.Exists(oldPath))
                 {
-                    System.IO.File.Delete(oldPath); 
+                    System.IO.File.Delete(oldPath);
                 }
             }
             else
             {
-                brand.Img = BrandInDb.Img; 
+                brand.Img = BrandInDb.Img;
             }
             //_context.Brands.Update(brand);
             //_context.SaveChanges();
             _brandRepository.UpdateAsync(brand);
             await _brandRepository.CommitAsync();
+
+            TempData["Success-Notification"] = "Brand updated successfully";
+
             return RedirectToAction(nameof(Index));
         }
         [Authorize(Roles = $"{CD.SUPER_ADMIN_ROLE},{CD.ADMIN_ROLE}")]
@@ -122,7 +127,9 @@ namespace ECommerce527.Areas.Admin.Controllers
             _brandRepository.DeleteAsync(brand);
             await _brandRepository.CommitAsync();
 
-            return RedirectToAction(nameof(Index)); 
+            TempData["Success-Notification"] = "Brand Deleted successfully";
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }
